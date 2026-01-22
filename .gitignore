@@ -1,0 +1,53 @@
+# Environment variables - NEVER COMMIT THESE
+.env
+.env.local
+.env.*.local
+
+# n8n data
+.n8n/
+n8n_data/
+
+# Database
+*.db
+postgres_data/
+*.sql.backup
+
+# Docker
+docker/volumes/
+docker-compose.override.yml
+docker/.env
+
+# Node
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Logs
+*.log
+logs/
+
+# Credentials and secrets - CRITICAL
+*credentials*.json
+*api-key*.txt
+*secret*.txt
+config.local.*
+
+# Temporary files
+tmp/
+temp/
+*.tmp

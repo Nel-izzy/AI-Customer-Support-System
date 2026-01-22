@@ -1,0 +1,497 @@
+{
+  "name": "AI Support Ticket System",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "support-ticket",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f2c268d2-c6dc-4fe3-a5b4-541b37ecd0e8",
+      "name": "Webhook",
+      "webhookId": "11e88394-f260-411b-b62a-fb0d3d938ff3",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract customer data from webhook\nconst body = $input.item.json.body;\n\n// Generate unique ticket ID\nconst ticketId = `TKT-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;\n\n// Prepare data for next steps\nreturn {\n  json: {\n    ticket_id: ticketId,\n    customer_name: body.customer_name,\n    customer_email: body.customer_email,\n    issue_description: body.issue_description,\n    raw_body: body\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "5d596ce6-6fac-4fe0-b0b8-7cbbe442d2dc",
+      "name": "Generate Ticket ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get AI response\n// Get AI response from Gemini\nconst aiResponse = $input.item.json.candidates[0].content.parts[0].text;\n\n// Rest stays the same...\n\n// Get ticket data from previous steps\nconst ticketData = $('Generate Ticket ID').item.json;\n\n// Parse AI JSON response\nlet aiAnalysis;\ntry {\n  // Remove markdown code blocks if present\n  const cleanResponse = aiResponse.replace(/```json\\n?|\\n?```/g, '').trim();\n  aiAnalysis = JSON.parse(cleanResponse);\n} catch (error) {\n  // Fallback if AI didn't return valid JSON\n  aiAnalysis = {\n    category: \"unknown\",\n    urgency: \"medium\",\n    analysis: aiResponse\n  };\n}\n\n// Combine everything\nreturn {\n  json: {\n    ...ticketData,\n    category: aiAnalysis.category,\n    urgency: aiAnalysis.urgency,\n    ai_analysis: aiAnalysis.analysis\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "7f99c229-a92f-4076-8440-2ee6e446836e",
+      "name": "Parse AI Response"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "support_tickets",
+          "mode": "list",
+          "cachedResultName": "support_tickets"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $json.ticket_id }}",
+            "customer_name": "={{ $json.customer_name }}",
+            "customer_email": "={{ $json.customer_email }}",
+            "issue_description": "={{ $json.issue_description }}",
+            "category": "={{ $json.category }}",
+            "urgency": "={{ $json.urgency }}",
+            "ai_analysis": "={{ $json.ai_analysis }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_email",
+              "displayName": "customer_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issue_description",
+              "displayName": "issue_description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgency",
+              "displayName": "urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_analysis",
+              "displayName": "ai_analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1392,
+        0
+      ],
+      "id": "8b9e7119-8684-46e2-a039-c1de0535a304",
+      "name": "Save to Database",
+      "credentials": {
+        "postgres": {
+          "id": "2I0r3flfUUqmrBBf",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the saved data\nconst savedData = $('Parse AI Response').item.json;\n\n// Create user-friendly response\nreturn {\n  json: {\n    success: true,\n    ticket_id: savedData.ticket_id,\n    message: \"Your support ticket has been received and analyzed\",\n    details: {\n      category: savedData.category,\n      urgency: savedData.urgency,\n      ai_analysis: savedData.ai_analysis\n    },\n    next_steps: savedData.urgency === 'high' \n      ? \"Our team will contact you within 2 hours\"\n      : savedData.urgency === 'medium'\n      ? \"We'll respond within 24 hours\"\n      : \"We'll respond within 2-3 business days\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        0
+      ],
+      "id": "349e1229-e880-495e-b394-58a8e22c45c4",
+      "name": "Format Response"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-goog-api-key",
+              "value": "AIzaSyByXtInSiTPMNoxdekeSp4oUU1sZy7XsGw"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"Analyze this customer support ticket and provide:\\n1. Category (bug/feature/question/other)\\n2. Urgency (low/medium/high)\\n3. Brief analysis (2-3 sentences)\\n\\nTicket: {{ $('Generate Ticket ID').item.json.issue_description }}\\n\\nRespond in this exact JSON format:\\n{\\n  \\\"category\\\": \\\"...\\\",\\n  \\\"urgency\\\": \\\"...\\\",\\n  \\\"analysis\\\": \\\"...\\\"\\n}\"\n        }\n      ]\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        832,
+        0
+      ],
+      "id": "fed99d1c-2c3b-4b65-8ccf-07799f5a8757",
+      "name": "HTTP Request",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1856,
+        0
+      ],
+      "id": "ae0b8779-2c2d-4ba4-80d1-3e7237b15c8b",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.item.json.body;\n\n// Validate required fields\nif (!body.customer_name || !body.customer_email || !body.issue_description) {\n  // Return error response immediately\n  return {\n    json: {\n      success: false,\n      error: \"Missing required fields\",\n      message: \"Please provide customer_name, customer_email, and issue_description\",\n      required_fields: [\"customer_name\", \"customer_email\", \"issue_description\"]\n    }\n  };\n}\n\nif (!body.customer_email.includes('@')) {\n  return {\n    json: {\n      success: false,\n      error: \"Invalid email\",\n      message: \"Please provide a valid email address\"\n    }\n  };\n}\n\nif (body.issue_description.length < 10) {\n  return {\n    json: {\n      success: false,\n      error: \"Description too short\",\n      message: \"Please provide at least 10 characters describing your issue\"\n    }\n  };\n}\n\n// If valid, pass through\nreturn { json: body };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "d2e6b6fd-b02c-4cb8-94e4-5e94f93d171b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "48a942c5-bfa9-4bf1-a883-6b567aab026e",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "65ea51d4-4338-4790-ae67-34611a87194d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  json: {\n    success: false,\n    error: \"AI service temporarily unavailable\",\n    message: \"Please try again in a few moments\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        128
+      ],
+      "id": "d22ebf10-28d0-47ab-b64c-174eb4447061",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1488,
+        128
+      ],
+      "id": "021497a5-34e8-48b9-a9ee-207a981f7846",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a4e7eca2-7e3e-4b3a-be47-4d7e51b58250",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "844b8ccc-6d65-4d19-92ce-eeea71a7df6d",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        656,
+        128
+      ],
+      "id": "3661b1c6-af06-4b2a-9dca-1f7ed15905e0",
+      "name": "Respond to Webhook2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Ticket ID": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Save to Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Database": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Ticket ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "6c693c27-41a3-49ad-a091-d975ee241e2f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "66cc613ade6b7b6229abb31808cb95198ef4d9ffae1b06a609df9cf021e70f01"
+  },
+  "id": "ozNoxj2dDT9ggkH-mQYXB",
+  "tags": []
+}

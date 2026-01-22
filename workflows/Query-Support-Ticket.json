@@ -1,0 +1,207 @@
+{
+  "name": "Query Support Ticket",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "support-ticket-query",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "942abc9f-41a1-472d-a7ea-2bff40a7368a",
+      "name": "Webhook",
+      "webhookId": "7c608bf7-1059-4bb0-8aba-99f2bac26534"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get ticket_id from query parameter\nconst ticketId = $input.item.json.query.ticket_id;\n\n// If missing, return error immediately\nif (!ticketId) {\n  return {\n    json: {\n      success: false,\n      error: \"Missing ticket_id parameter\",\n      message: \"Please provide ticket_id as a query parameter\",\n      example: \"/webhook/support-ticket-query?ticket_id=TKT-123\",\n      __stopWorkflow: true  // Flag to stop\n    }\n  };\n}\n\n// If valid, pass ticket_id forward\nreturn {\n  json: {\n    ticket_id: ticketId,\n    __stopWorkflow: false\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "bbc0a752-80c3-409d-8bc4-42f70dd550cf",
+      "name": "Validate and Extract"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "dcce306e-8ec6-4ebd-911a-1cc0d339f7fd",
+              "leftValue": "={{ $json.__stopWorkflow }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "67cc0813-ce8b-490f-a12c-65fce7a4b318",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        624,
+        -96
+      ],
+      "id": "25a3c254-9254-4d5d-b407-4b3345faa627",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1184,
+        96
+      ],
+      "id": "61b98b5d-e990-4456-b9dc-1067e62145ae",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT \n  ticket_id,\n  customer_name,\n  customer_email,\n  issue_description,\n  category,\n  urgency,\n  ai_analysis,\n  created_at\nFROM support_tickets \nWHERE ticket_id = '{{ $json.ticket_id }}'\nLIMIT 1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        624,
+        96
+      ],
+      "id": "32a149e3-6064-49bd-92fa-5fbaac1c806c",
+      "name": "Get Ticket",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "2I0r3flfUUqmrBBf",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get items from Postgres\nconst items = $input.all();\nconst ticketId = $('Validate and Extract').item.json.ticket_id;\n\n// Check if we actually got a ticket (not just empty data)\nif (items.length === 0 || !items[0].json || !items[0].json.ticket_id) {\n  return [{\n    json: {\n      success: false,\n      error: \"Ticket not found\",\n      message: \"No ticket with this ID exists in our system\",\n      ticket_id: ticketId\n    }\n  }];\n}\n\n// Ticket found\nconst ticket = items[0].json;\n\nreturn [{\n  json: {\n    success: true,\n    ticket: {\n      ticket_id: ticket.ticket_id,\n      customer_name: ticket.customer_name,\n      customer_email: ticket.customer_email,\n      issue_description: ticket.issue_description,\n      category: ticket.category,\n      urgency: ticket.urgency,\n      ai_analysis: ticket.ai_analysis,\n      created_at: ticket.created_at,\n      status: \"open\"\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        96
+      ],
+      "id": "d2af3ea1-e506-4bba-b0ac-a99f46ef553c",
+      "name": "Handle Results"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate and Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Extract": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ticket": {
+      "main": [
+        [
+          {
+            "node": "Handle Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Handle Results": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "8418ba60-ffbf-48c8-b7be-977a5913c324",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "66cc613ade6b7b6229abb31808cb95198ef4d9ffae1b06a609df9cf021e70f01"
+  },
+  "id": "-FRWzmG-I5_OBC--_9GKp",
+  "tags": []
+}
