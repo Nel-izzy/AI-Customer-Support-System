@@ -14,14 +14,14 @@
         0,
         0
       ],
-      "id": "f2c268d2-c6dc-4fe3-a5b4-541b37ecd0e8",
+      "id": "fee188ab-de79-4cb6-a38c-574ff0cbed63",
       "name": "Webhook",
       "webhookId": "11e88394-f260-411b-b62a-fb0d3d938ff3",
       "retryOnFail": false
     },
     {
       "parameters": {
-        "jsCode": "// Extract customer data from webhook\nconst body = $input.item.json.body;\n\n// Generate unique ticket ID\nconst ticketId = `TKT-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;\n\n// Prepare data for next steps\nreturn {\n  json: {\n    ticket_id: ticketId,\n    customer_name: body.customer_name,\n    customer_email: body.customer_email,\n    issue_description: body.issue_description,\n    raw_body: body\n  }\n};"
+        "jsCode": "const items = $input.all();\n\nreturn items.map(item => {\n  const body = item.json;\n\n  const ticketId = `TKT-${Date.now()}-${Math.random()\n    .toString(36)\n    .substring(2, 9)\n    .toUpperCase()}`;\n\n  return {\n    json: {\n      success: true,\n      ticket_id: ticketId,\n      customer_name: body.customer_name,\n      customer_email: body.customer_email,\n      issue_description: body.issue_description\n    }\n  };\n});\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -29,7 +29,7 @@
         624,
         0
       ],
-      "id": "5d596ce6-6fac-4fe0-b0b8-7cbbe442d2dc",
+      "id": "0c5d13d8-ba38-430b-9c1e-0f56a2bb10a4",
       "name": "Generate Ticket ID"
     },
     {
@@ -42,7 +42,7 @@
         1184,
         0
       ],
-      "id": "7f99c229-a92f-4076-8440-2ee6e446836e",
+      "id": "2158ba6b-2817-4dda-9f71-0d07b0e398d1",
       "name": "Parse AI Response"
     },
     {
@@ -167,11 +167,11 @@
         1392,
         0
       ],
-      "id": "8b9e7119-8684-46e2-a039-c1de0535a304",
+      "id": "9e8fe015-935d-4646-ab5f-45dd40bc638d",
       "name": "Save to Database",
       "credentials": {
         "postgres": {
-          "id": "2I0r3flfUUqmrBBf",
+          "id": "D06G7RIi4V24kX4h",
           "name": "Postgres account"
         }
       }
@@ -186,7 +186,7 @@
         1648,
         0
       ],
-      "id": "349e1229-e880-495e-b394-58a8e22c45c4",
+      "id": "a460bc0c-06c7-4bd6-9642-c04f5089a02d",
       "name": "Format Response"
     },
     {
@@ -202,7 +202,7 @@
             },
             {
               "name": "x-goog-api-key",
-              "value": "AIzaSyByXtInSiTPMNoxdekeSp4oUU1sZy7XsGw"
+              "value": "AIzaSyAYsbpWHxx1t7davl8Irr4CywTrmjGZybk"
             }
           ]
         },
@@ -217,7 +217,7 @@
         832,
         0
       ],
-      "id": "fed99d1c-2c3b-4b65-8ccf-07799f5a8757",
+      "id": "0cb676dc-c7c5-4469-98ed-0debbb11e04c",
       "name": "HTTP Request",
       "retryOnFail": true
     },
@@ -231,12 +231,12 @@
         1856,
         0
       ],
-      "id": "ae0b8779-2c2d-4ba4-80d1-3e7237b15c8b",
+      "id": "dca35151-3755-49ee-a590-9fb176f1b74d",
       "name": "Respond to Webhook"
     },
     {
       "parameters": {
-        "jsCode": "const body = $input.item.json.body;\n\n// Validate required fields\nif (!body.customer_name || !body.customer_email || !body.issue_description) {\n  // Return error response immediately\n  return {\n    json: {\n      success: false,\n      error: \"Missing required fields\",\n      message: \"Please provide customer_name, customer_email, and issue_description\",\n      required_fields: [\"customer_name\", \"customer_email\", \"issue_description\"]\n    }\n  };\n}\n\nif (!body.customer_email.includes('@')) {\n  return {\n    json: {\n      success: false,\n      error: \"Invalid email\",\n      message: \"Please provide a valid email address\"\n    }\n  };\n}\n\nif (body.issue_description.length < 10) {\n  return {\n    json: {\n      success: false,\n      error: \"Description too short\",\n      message: \"Please provide at least 10 characters describing your issue\"\n    }\n  };\n}\n\n// If valid, pass through\nreturn { json: body };\n"
+        "jsCode": "const body = $input.item.json.body;\n\n// Validate required fields\nif (!body.customer_name || !body.customer_email || !body.issue_description) {\n  // Return error response immediately\n  return {\n    json: {\n      success: false,\n      error: \"Missing required fields\",\n      message: \"Please provide customer_name, customer_email, and issue_description\",\n      required_fields: [\"customer_name\", \"customer_email\", \"issue_description\"]\n    }\n  };\n}\n\nif (!body.customer_email.includes('@')) {\n  return {\n    json: {\n      success: false,\n      error: \"Invalid email\",\n      message: \"Please provide a valid email address\"\n    }\n  };\n}\n\nif (body.issue_description.length < 10) {\n  return {\n    json: {\n      success: false,\n      error: \"Description too short\",\n      message: \"Please provide at least 10 characters describing your issue\"\n    }\n  };\n}\n\n// If valid, pass through\nreturn { json: body, success: true };\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -244,7 +244,7 @@
         208,
         0
       ],
-      "id": "d2e6b6fd-b02c-4cb8-94e4-5e94f93d171b",
+      "id": "70fb81d6-6a03-429a-9c20-8753d6a3dc0d",
       "name": "Code in JavaScript"
     },
     {
@@ -278,7 +278,7 @@
         1040,
         0
       ],
-      "id": "65ea51d4-4338-4790-ae67-34611a87194d",
+      "id": "d6674be0-e36f-4fb7-b6ad-6613b63dd07a",
       "name": "If"
     },
     {
@@ -291,7 +291,7 @@
         1280,
         128
       ],
-      "id": "d22ebf10-28d0-47ab-b64c-174eb4447061",
+      "id": "353b9536-0ae2-40e9-8406-4a30c9274d8a",
       "name": "Code in JavaScript1"
     },
     {
@@ -304,7 +304,7 @@
         1488,
         128
       ],
-      "id": "021497a5-34e8-48b9-a9ee-207a981f7846",
+      "id": "fba9d663-667d-4a94-883d-e63bc65c7f00",
       "name": "Respond to Webhook1"
     },
     {
@@ -338,7 +338,7 @@
         416,
         0
       ],
-      "id": "844b8ccc-6d65-4d19-92ce-eeea71a7df6d",
+      "id": "b06bd94c-0356-4282-bccd-7b5c08021415",
       "name": "If1"
     },
     {
@@ -351,7 +351,7 @@
         656,
         128
       ],
-      "id": "3661b1c6-af06-4b2a-9dca-1f7ed15905e0",
+      "id": "bfb1ca51-1fc1-47f3-9200-6bdbbd9defb3",
       "name": "Respond to Webhook2"
     }
   ],
@@ -467,14 +467,14 @@
       "main": [
         [
           {
-            "node": "Respond to Webhook2",
+            "node": "Generate Ticket ID",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Generate Ticket ID",
+            "node": "Respond to Webhook2",
             "type": "main",
             "index": 0
           }
@@ -485,13 +485,14 @@
   "active": true,
   "settings": {
     "executionOrder": "v1",
+    "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "6c693c27-41a3-49ad-a091-d975ee241e2f",
+  "versionId": "0472fa0a-664b-44aa-a816-d7b5c6b07432",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "66cc613ade6b7b6229abb31808cb95198ef4d9ffae1b06a609df9cf021e70f01"
+    "instanceId": "644215a52482c2936c41dc50ea2817566c6bcf58a38a09425741e5b18347d4c0"
   },
-  "id": "ozNoxj2dDT9ggkH-mQYXB",
+  "id": "5tNOLZQEC46jFEco",
   "tags": []
 }
